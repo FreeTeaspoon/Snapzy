@@ -94,6 +94,18 @@ final class ShortcutCoreTests: XCTestCase {
     XCTAssertEqual(ShortcutConfig.keyCodeToString(UInt32(kVK_F20)), "F20")
   }
 
+  func testShortcutConfig_allowsStandaloneExtendedFunctionKeys() {
+    for keyCode in [kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20] {
+      XCTAssertTrue(
+        ShortcutConfig.allowsStandaloneFunctionKey(UInt32(keyCode)),
+        "Expected F\(keyCode) to be valid without a modifier"
+      )
+    }
+
+    XCTAssertFalse(ShortcutConfig.allowsStandaloneFunctionKey(UInt32(kVK_F12)))
+    XCTAssertFalse(ShortcutConfig.allowsStandaloneFunctionKey(UInt32(kVK_ANSI_A)))
+  }
+
   func testShortcutConfigMenuKeyEquivalent_mapsExtendedFunctionKeys() {
     for keyCode in [kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20] {
       XCTAssertNotNil(
@@ -174,5 +186,20 @@ final class ShortcutCoreTests: XCTestCase {
       makeKeyEvent(keyCode: UInt16(kVK_F13), modifierFlags: [.function, .capsLock])
     )
     XCTAssertTrue(config.matches(event: event))
+  }
+
+  func testShortcutConfig_fromEvent_acceptsStandaloneExtendedFunctionKey() throws {
+    let event = try XCTUnwrap(makeKeyEvent(keyCode: UInt16(kVK_F20), modifierFlags: []))
+
+    XCTAssertEqual(
+      ShortcutConfig(from: event),
+      ShortcutConfig(keyCode: UInt32(kVK_F20), modifiers: 0)
+    )
+  }
+
+  func testShortcutConfig_fromEvent_rejectsBareOrdinaryKey() throws {
+    let event = try XCTUnwrap(makeKeyEvent(keyCode: UInt16(kVK_ANSI_A), modifierFlags: []))
+
+    XCTAssertNil(ShortcutConfig(from: event))
   }
 }

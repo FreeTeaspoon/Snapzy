@@ -988,6 +988,7 @@ struct ShortcutsSettingsView: View {
   }
 
   private func resetToDefaults() {
+    NotificationCenter.default.post(name: .snapzyShortcutRecordersReset, object: nil)
     resetCaptureSection(refresh: false)
     resetRecordingSection(refresh: false)
     resetToolsSection(refresh: false)
@@ -1299,7 +1300,7 @@ private struct CaptureOverlayShortcutRecorderRow: View {
       shortcutRecorderButton
 
       ShortcutResetButton(
-        isDisabled: !isEnabled.wrappedValue || isRecording || shortcut == defaultShortcut,
+        isDisabled: !isEnabled.wrappedValue || (!isRecording && shortcut == defaultShortcut),
         action: resetToDefault
       )
 
@@ -1311,6 +1312,9 @@ private struct CaptureOverlayShortcutRecorderRow: View {
       if !newValue {
         stopRecording()
       }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .snapzyShortcutRecordersReset)) { _ in
+      stopRecording()
     }
     .onDisappear {
       stopRecording()
@@ -1354,6 +1358,7 @@ private struct CaptureOverlayShortcutRecorderRow: View {
   }
 
   private func resetToDefault() {
+    stopRecording()
     if onShortcutChanged(defaultShortcut) {
       shortcut = defaultShortcut
     }

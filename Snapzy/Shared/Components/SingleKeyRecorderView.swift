@@ -107,7 +107,7 @@ struct SingleKeyRecorderView: View {
       .help(isEnabled ? L10n.ShortcutRecorder.clickToRecord : L10n.ShortcutRecorder.turnOnToEdit)
 
       ShortcutResetButton(
-        isDisabled: !isEnabled || isRecording || shortcut == defaultShortcut,
+        isDisabled: !isEnabled || (!isRecording && shortcut == defaultShortcut),
         action: resetToDefault
       )
 
@@ -127,10 +127,14 @@ struct SingleKeyRecorderView: View {
         stopRecording()
       }
     }
+    .onReceive(NotificationCenter.default.publisher(for: .snapzyShortcutRecordersReset)) { _ in
+      stopRecording()
+    }
     .onDisappear { stopRecording() }
   }
 
   private func resetToDefault() {
+    stopRecording()
     if onChanged(defaultShortcut) {
       shortcut = defaultShortcut
     }

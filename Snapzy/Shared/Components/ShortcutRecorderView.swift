@@ -9,6 +9,10 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
+extension Notification.Name {
+  static let snapzyShortcutRecordersReset = Notification.Name("snapzy.shortcutRecordersReset")
+}
+
 /// A view that allows users to record custom keyboard shortcuts
 struct ShortcutRecorderView: View {
   let label: String
@@ -91,7 +95,7 @@ struct ShortcutRecorderView: View {
       .help(isInteractionEnabled ? L10n.ShortcutRecorder.clickToRecord : L10n.ShortcutRecorder.turnOnToEdit)
 
       ShortcutResetButton(
-        isDisabled: !isInteractionEnabled || isRecording || shortcut == defaultShortcut,
+        isDisabled: !isInteractionEnabled || (!isRecording && shortcut == defaultShortcut),
         action: resetToDefault
       )
 
@@ -112,6 +116,9 @@ struct ShortcutRecorderView: View {
       if !newValue {
         stopRecording()
       }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .snapzyShortcutRecordersReset)) { _ in
+      stopRecording()
     }
     .onDisappear {
       stopRecording()
@@ -136,6 +143,9 @@ struct ShortcutRecorderView: View {
   }
 
   private func resetToDefault() {
+    // Reset must also cancel an active recorder. Otherwise the local event
+    // monitor keeps suppressing keys and the row remains stuck on “Press keys”.
+    stopRecording()
     if onShortcutChanged(defaultShortcut) {
       shortcut = defaultShortcut
     }

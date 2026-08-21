@@ -117,6 +117,26 @@ final class SnapzyConfigurationShortcutCodecTests: XCTestCase {
     XCTAssertEqual(parsed, ShortcutConfig(keyCode: UInt32(kVK_F5), modifiers: UInt32(cmdKey)))
   }
 
+  func testShortcut_parsesStandaloneExtendedFunctionKeyWithoutModifier() {
+    let parsed = SnapzyConfigurationShortcutCodec.shortcut(
+      key: "F20",
+      modifiers: [],
+      requireModifier: true
+    )
+
+    XCTAssertEqual(parsed, ShortcutConfig(keyCode: UInt32(kVK_F20), modifiers: 0))
+  }
+
+  func testShortcut_stillRejectsBareOrdinaryKeyWhenModifierIsRequired() {
+    XCTAssertNil(
+      SnapzyConfigurationShortcutCodec.shortcut(
+        key: "A",
+        modifiers: [],
+        requireModifier: true
+      )
+    )
+  }
+
   func testShortcut_rejectsUnknownKey() {
     XCTAssertNil(SnapzyConfigurationShortcutCodec.shortcut(key: "F99", modifiers: ["command"], requireModifier: true))
   }

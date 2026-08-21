@@ -18,6 +18,19 @@ struct ShortcutConfig: Equatable, Codable {
   /// Carbon does not provide a native Fn constant, so we use an otherwise-unused bit internally.
   static let functionCarbonModifier: UInt32 = 0x2000
 
+  /// Extended function keys can be used as standalone global shortcuts. This is
+  /// useful for remappers such as Karabiner-Elements, which can turn a physical
+  /// media key (for example F3) into a plain F20 key event without modifiers.
+  static func allowsStandaloneFunctionKey(_ keyCode: UInt32) -> Bool {
+    switch Int(keyCode) {
+    case kVK_F13, kVK_F14, kVK_F15, kVK_F16,
+         kVK_F17, kVK_F18, kVK_F19, kVK_F20:
+      return true
+    default:
+      return false
+    }
+  }
+
   /// Memberwise initializer
   init(keyCode: UInt32, modifiers: UInt32) {
     self.keyCode = keyCode
@@ -161,10 +174,16 @@ struct ShortcutConfig: Equatable, Codable {
       carbonModifiers |= Self.functionCarbonModifier
     }
 
-    // Require at least one modifier
-    guard carbonModifiers != 0 else { return nil }
+    let keyCode = UInt32(event.keyCode)
 
-    self.keyCode = UInt32(event.keyCode)
+    // Ordinary keys still require a modifier so recording cannot accidentally
+    // turn a printable key into a global shortcut. Extended function keys are
+    // safe standalone targets and are commonly produced by keyboard remappers.
+    guard carbonModifiers != 0 || Self.allowsStandaloneFunctionKey(keyCode) else {
+      return nil
+    }
+
+    self.keyCode = keyCode
     self.modifiers = carbonModifiers
   }
 
@@ -1582,7 +1601,7 @@ final class KeyboardShortcutManager {
       if config.modifiers & ShortcutConfig.functionCarbonModifier != 0 {
         return "\(kind.rawValue)=\(combo)[fn-monitor]"
       }
-      guard config.modifiers != 0 else {
+      guard config.modifiers != 0 || ShortcutConfig.allowsStandaloneFunctionKey(config.keyCode) else {
         return "\(kind.rawValue)=\(combo)[skipped:no-modifier]"
       }
       return "\(kind.rawValue)=\(combo)[registered]"
@@ -1615,7 +1634,9 @@ final class KeyboardShortcutManager {
       return
     }
 
-    guard config.modifiers != 0 else { return }
+    guard config.modifiers != 0 || ShortcutConfig.allowsStandaloneFunctionKey(config.keyCode) else {
+      return
+    }
 
     let status = RegisterEventHotKey(
       config.keyCode,

@@ -172,7 +172,8 @@ final class RecordingSessionHotkeyRegistrationTests: XCTestCase {
     keyCode: UInt32(kVK_F19),
     modifiers: UInt32(cmdKey | shiftKey | optionKey | controlKey)
   )
-  private let zeroModifierProbeConfig = ShortcutConfig(keyCode: UInt32(kVK_F20), modifiers: 0)
+  private let zeroModifierProbeConfig = ShortcutConfig(keyCode: UInt32(kVK_ANSI_P), modifiers: 0)
+  private let standaloneFunctionProbeConfig = ShortcutConfig(keyCode: UInt32(kVK_F20), modifiers: 0)
 
   private func probeHotkeyID(for config: ShortcutConfig) -> EventHotKeyID {
     switch config.keyCode {
@@ -328,6 +329,24 @@ final class RecordingSessionHotkeyRegistrationTests: XCTestCase {
     assertComboFree(
       zeroModifierProbeConfig,
       "Zero-modifier configs must stay unregistered even while a session is active"
+    )
+  }
+
+  @MainActor
+  func testStandaloneFunctionKeySessionShortcut_registersWhileSessionActive() throws {
+    try skipIfRunningInCI("Carbon hotkey registration is unsupported on headless CI runners")
+    let manager = KeyboardShortcutManager.shared
+    preserveManagerState(of: manager, kinds: [.restartRecording])
+    try requireFreeProbe(standaloneFunctionProbeConfig)
+
+    manager.enable()
+    manager.isRecordingSessionActive = { true }
+    manager.setRestartRecordingShortcut(standaloneFunctionProbeConfig)
+    manager.setShortcutEnabled(true, for: .restartRecording)
+
+    assertComboHeld(
+      standaloneFunctionProbeConfig,
+      "Standalone extended function keys must register while a session is active"
     )
   }
 
